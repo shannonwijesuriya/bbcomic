@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One More Thing…</title>
+
+<style>
+  :root {
+    --bg: #fff6f9;
+    --card: #ffffff;
+    --text: #111;
+    --button: #ff6f91;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f0f14;
+      --card: #1c1c24;
+      --text: #f2f2f2;
+      --button: #ff8fab;
+    }
+  }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  #container {
+    width: 100%;
+    max-width: 420px;
+    padding: 16px;
+    position: relative;
+    z-index: 2;
+  }
+
+  img {
+    width: 100%;
+    max-height: 75vh;
+    object-fit: contain;
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    position: relative;
+    z-index: 1;
+  }
+
+  img.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Reveal text with slide, scale, and pulse */
+  #revealText {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translate(-50%, 20px) scale(0.8);
+    font-size: 1.6rem;
+    color: #e60073;          /* darker pink */
+    font-weight: 700;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    opacity: 0;
+    transition: opacity 1s ease, transform 1s ease;
+    z-index: 2;
+  }
+
+  #revealText.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    animation: pulse 1s ease-in-out 1;
+  }
+
+  @keyframes pulse {
+    0% { transform: translate(-50%, 0) scale(1); }
+    50% { transform: translate(-50%, 0) scale(1.08); }
+    100% { transform: translate(-50%, 0) scale(1); }
+  }
+
+  /* Sparkles behind reveal text */
+  .sparkle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: #fff7a8;
+    border-radius: 50%;
+    opacity: 0;
+    animation: sparkleAnim 1.2s ease-in-out infinite;
+    z-index: 1;
+  }
+
+  @keyframes sparkleAnim {
+    0%, 100% { opacity: 0; transform: scale(0.5) translateY(0); }
+    50% { opacity: 1; transform: scale(1) translateY(-4px); }
+  }
+
+  /* Subtitle bounce animation */
+  #subtitle {
+    animation: bounce 1.2s infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  button {
+    margin-top: 16px;
+    width: 100%;
+    padding: 16px;
+    font-size: 1.1rem;
+    border-radius: 16px;
+    border: none;
+    background: var(--button);
+    color: white;
+    cursor: pointer;
+    position: relative;
+    z-index: 3;
+  }
+
+  /* Button pop animation */
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+
+  button.pop {
+    animation: pop 0.25s ease;
+  }
+
+  #progress {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    opacity: 0.7;
+  }
+
+  .hidden { display: none; }
+
+  /* Confetti */
+  .confetti {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: hsl(var(--hue), 80%, 60%);
+    top: -10px;
+    animation: fall 2.5s linear forwards;
+    z-index: 3;
+  }
+
+  @keyframes fall {
+    to {
+      transform: translateY(110vh) rotate(720deg);
+      opacity: 0;
+    }
+  }
+</style>
+</head>
+
+<body>
+<div id="container">
+  <h1 id="title">Psst! We need to tell you something 👀</h1>
+  <p id="subtitle">Tap to see the surprise… 🎁</p>
+
+  <div style="position: relative;">
+    <img id="panel" class="hidden" />
+    <div id="revealText">🎉 We’re expecting a baby 👶💖</div>
+  </div>
+
+  <button id="continueBtn">Start</button>
+  <div id="progress"></div>
+</div>
+
+<audio id="buildMusic" src="build.mp3" loop></audio>
+<audio id="celebrateMusic" src="celebrate.mp3" loop></audio>
+
+<script>
+const panels = [
+  "comic1.jpg","comic2.jpg","comic3.jpg","comic4.jpg",
+  "comic5.jpg","comic6.jpg","comic7.jpg","comic8.jpg",
+  "comic9.jpg"
+];
+
+let current = -1;
+
+const img = document.getElementById("panel");
+const btn = document.getElementById("continueBtn");
+const progress = document.getElementById("progress");
+const title = document.getElementById("title");
+const subtitle = document.getElementById("subtitle");
+const revealText = document.getElementById("revealText");
+
+const buildMusic = document.getElementById("buildMusic");
+const celebrateMusic = document.getElementById("celebrateMusic");
+
+buildMusic.volume = 0;
+celebrateMusic.volume = 0;
+
+btn.addEventListener("click", () => {
+  haptic(15);
+
+  btn.classList.add("pop");
+  setTimeout(() => btn.classList.remove("pop"), 250);
+
+  next();
+});
+
+function next() {
+  if (current === -1) {
+    fadeIn(buildMusic, 0.25, 1500);
+    title.classList.add("hidden");
+    subtitle.classList.add("hidden");
+    img.classList.remove("hidden");
+  }
+
+  current++;
+
+  img.classList.remove("show");
+  revealText.classList.remove("show"); 
+  setTimeout(() => {
+    img.src = panels[current];
+    img.classList.add("show");
+
+    if(current === 8){
+      crossfade(buildMusic, celebrateMusic);
+      haptic(40);
+      confettiBurst();
+
+      btn.style.display = 'none';
+
+      createSparkles(12);
+
+      setTimeout(() => {
+        revealText.classList.add("show");
+      }, 3000);
+    }
+
+  }, 150);
+
+  if (current < 8) {
+    progress.innerText = `Panel ${current + 1} of 8`;
+    btn.innerText = "Continue";
+
+    if (current === 7) {
+      swellMusic();
+    }
+
+  } else if(current === 8){
+    progress.innerText = "";
+    btn.innerText = "Reveal!";
+  }
+}
+
+/* Music swell */
+function swellMusic() {
+  let steps = 0;
+  const swell = setInterval(() => {
+    if (steps < 10) {
+      buildMusic.volume += 0.015;
+      steps++;
+    } else {
+      clearInterval(swell);
+    }
+  }, 150);
+}
+
+/* Confetti */
+function confettiBurst() {
+  for (let i = 0; i < 80; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.setProperty("--hue", Math.random() * 360);
+    c.style.animationDuration = 4 + Math.random() * 2 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 6000);
+  }
+}
+
+/* Sparkles */
+function createSparkles(count) {
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement("div");
+    s.className = "sparkle";
+    s.style.left = Math.random() * 100 + "%";
+    s.style.bottom = Math.random() * 40 + "px";
+    s.style.animationDelay = (Math.random() * 1.2) + "s";
+    revealText.parentElement.appendChild(s);
+    setTimeout(() => s.remove(), 6000);
+  }
+}
+
+/* Haptics */
+function haptic(ms) {
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+
+/* Audio crossfade */
+function crossfade(outAudio, inAudio) {
+  inAudio.play();
+  const fade = setInterval(() => {
+    if (outAudio.volume > 0.02) outAudio.volume -= 0.02;
+    if (inAudio.volume < 0.35) inAudio.volume += 0.02;
+    if (outAudio.volume <= 0.02) {
+      outAudio.pause();
+      clearInterval(fade);
+    }
+  }, 100);
+}
+
+/* Fade in for build music */
+function fadeIn(audio, targetVolume = 0.25, duration = 1500) {
+  audio.play();
+  const stepTime = 50;
+  const steps = duration / stepTime;
+  const increment = targetVolume / steps;
+  let currentStep = 0;
+
+  const fade = setInterval(() => {
+    if (currentStep < steps) {
+      audio.volume += increment;
+      currentStep++;
+    } else {
+      clearInterval(fade);
+      audio.volume = targetVolume;
+    }
+  }, stepTime);
+}
+</script>
+</body>
+</html>
